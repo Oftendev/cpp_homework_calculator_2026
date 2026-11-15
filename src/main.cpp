@@ -22,27 +22,34 @@ static fs::path GetExecutableDirectory() {
 }
 
 int main() {
-    // Ищем плагины рядом с .exe, а не относительно CWD.
-    fs::path pluginDir = GetExecutableDirectory() / "plugins";
+    try {
+        // Ищем плагины рядом с .exe, а не относительно CWD.
+        fs::path pluginDir = GetExecutableDirectory() / "plugins";
 
-    PluginManager pm;
-    pm.LoadPlugins(pluginDir);
-    std::cout << "Calculator with plugins. Enter expression (empty line to exit):\n";
+        PluginManager pm;
+        pm.LoadPlugins(pluginDir);
+        std::cout << "Calculator with plugins. Enter expression (empty line to exit):\n";
 
-    std::string line;
-    while (std::getline(std::cin, line)) {
-        if (line.empty()) {
-            break; // ДЛя выхода.
+        std::string line;
+        while (std::getline(std::cin, line)) {
+            if (line.empty()) {
+                break;
+            }
+
+            try {
+                Parser parser(line, pm);
+                double result = parser.Parse();
+                std::cout << "Result: " << result << "\n";
+            } catch (const std::exception& e) {
+                std::cerr << "Error: " << e.what() << "\n";
+            }
         }
-
-        try {
-            Parser parser(line, pm);
-            double result = parser.Parse();
-            std::cout << "Result: " << result << "\n";
-        } catch (const std::exception& e) {
-            // Ловим все ошибки.
-            std::cerr << "Error: " << e.what() << "\n";
-        }
+    } catch (const std::exception& e) {
+        std::cerr << "Fatal error: " << e.what() << "\n";
+        return 1;
+    } catch (...) {
+        std::cerr << "Unknown fatal error\n";
+        return 1;
     }
     return 0;
 }
